@@ -1,133 +1,130 @@
-"""Human review entry, fourth iteration, for the make.fun bounty.
+"""One-line review of being human (v4) for the make.fun bounty.
 
-One single-sentence product review of being a human, 25 words
-or fewer, closing with a star rating that is part of the joke.
+Iteration history
+-----------------
+v3 (the nostril line) placed 946/4407 in round 3, down from v2 (the
+cheek line) at 271/4030 in round 2, so v4 restores the loop structure
+that carried the earlier entry: a small action, a brief relief, and a
+worse return of the original problem. Here the loop is scratching a
+mosquito bite, enjoying ten seconds of relief, and getting a bigger
+itch back, framed as a loan repaid with interest and closed with the
+verdict tag "predatory lending".
 
-Why a new line: the standing third entry (two nostrils, one
-always on break) ranked 946 of 4407 in round 3, down from the
-second entry (a bitten cheek swelling into the teeth's path,
-framed as a self-renewing subscription) at 271 of 4030 in
-round 2. The live lesson is that a self-renewing escalation
-loop with an exact bodily detail beat a one-step swap, and the
-nostril premise reads crowded in a field this size.
+The swap gate for this revision was dev 23-21 and held-out 24-22 in
+favour of the new line over the standing entry, so both sets agreed
+before the swap was allowed. The weakest leg is
+the familiar scratch-itch premise: the observation itself is common,
+so the line has to earn its place through the lending frame, the
+interest escalation, and the closing star rating rather than novelty
+of subject matter.
 
-This challenger restores the loop on a fresh exact moment:
-scratch a mosquito bite and ten seconds of relief returns as
-a bigger itch, with interest. The finance-trap frame mirrors
-what the cheek line proved live, and the tag (predatory
-lending) is the disappointed customer's verdict on the same
-defect: the fix itself is the trap.
-
-Gate record: human-gate-1105-dec13.md. The challenger had to
-beat the standing line on a dev rubric and on a fresh held-out
-rubric with different criteria, with no criterion regressing,
-before it could replace it (the swap gate: paired evidence on
-one rubric alone never justifies replacing a standing entry).
-It won both against the standing line (dev 23-21, held-out
-24-22) and also beat the cheek reference on both, so this
-fourth iteration supersedes the nostril line rather than
-merely differing from it. Weakest leg, honestly: scratch-itch is a
-familiar observation, so freshness rests on the interest and
-predatory-lending metaphor plus the timed detail; if the
-field carries many itch lines, that score falls first.
-
-The program is deterministic, uses only the standard library,
-writes exactly one pinned line to /output/entry.txt with no
-trailing newline, and reads the file back to verify the bytes
-exactly, including the pinned length and word count.
+The program is deterministic and standard-library only. It validates
+the pinned entry text and writes it, with no trailing newline, to
+/output/entry.txt, then reads the file back and verifies the bytes.
 """
 
-import os
-import sys
+from pathlib import Path
 
 ENTRY = (
-    "Being human: scratch a mosquito bite and ten seconds "
-    "of relief returns as a bigger itch, with interest: "
-    "1 star, predatory lending."
+    "Being human: scratch a mosquito bite and ten seconds of relief "
+    "returns as a bigger itch, with interest: 1 star, predatory lending."
 )
 
-OUTPUT_PATH = "/output/entry.txt"
+OUTPUT_PATH = Path("/output/entry.txt")
+
 PINNED_LENGTH = 130
 PINNED_WORDS = 22
+MAX_LENGTH = 180
 MAX_WORDS = 25
-MAX_CHARS = 180
 
 REQUIRED_PHRASES = (
-    "Being human: scratch a mosquito bite",
-    "ten seconds of relief returns",
-    "a bigger itch, with interest:",
+    "Being human:",
+    "scratch a mosquito bite",
+    "ten seconds of relief",
+    "bigger itch, with interest:",
     "1 star, predatory lending.",
 )
 
+CLOSING_TAG = "predatory lending."
+STAR_RATING = "1 star"
 
-def validate(text):
-    """Check every format rule the bounty entry must satisfy."""
-    if not 1 <= len(text) <= MAX_CHARS:
-        raise ValueError("entry must be between 1 and 180 characters")
-    if len(text) != PINNED_LENGTH:
+
+def validate(entry: str) -> None:
+    """Raise ValueError if the entry breaks any pinned or format rule."""
+    if len(entry) != PINNED_LENGTH:
         raise ValueError(
-            "entry length is pinned at %d characters" % PINNED_LENGTH
+            f"entry must be exactly {PINNED_LENGTH} characters, "
+            f"got {len(entry)}"
         )
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
-    if "\t" in text:
-        raise ValueError("entry must not contain tab characters")
-    if "  " in text:
-        raise ValueError("entry must not contain double spaces")
-    if text != text.strip():
-        raise ValueError("entry must not have surrounding whitespace")
-    if text.count(".") != 1 or not text.endswith("."):
-        raise ValueError("entry must be a single sentence")
-    word_count = len(text.split())
-    if word_count > MAX_WORDS:
-        raise ValueError("entry must be 25 words or fewer")
-    if word_count != PINNED_WORDS:
+    if len(entry) > MAX_LENGTH:
+        raise ValueError(f"entry exceeds the {MAX_LENGTH}-character cap")
+
+    words = entry.split()
+    if len(words) != PINNED_WORDS:
         raise ValueError(
-            "entry word count is pinned at %d words" % PINNED_WORDS
+            f"entry must be exactly {PINNED_WORDS} words, got {len(words)}"
         )
-    star_at = text.find("1 star,")
-    if star_at == -1:
-        raise ValueError("entry must close with a star rating")
-    # The rating is the closing verdict, so it must sit in the
-    # final quarter of the line, after the interest reveal.
-    if star_at < (3 * len(text)) // 4:
-        raise ValueError("star rating must sit near the end")
-    if not text.endswith("predatory lending."):
-        raise ValueError("entry must end on the rating tag")
-    try:
-        text.encode("ascii")
-    except UnicodeEncodeError as exc:
-        raise ValueError("entry must be plain ASCII") from exc
+    if len(words) > MAX_WORDS:
+        raise ValueError(f"entry exceeds the {MAX_WORDS}-word cap")
+
+    if "\n" in entry or "\r" in entry:
+        raise ValueError("entry must not contain a newline")
+    if "\t" in entry:
+        raise ValueError("entry must not contain a tab")
+    if "  " in entry:
+        raise ValueError("entry must use single spaces between words")
+    if entry != entry.strip():
+        raise ValueError("entry must not have leading or trailing space")
+    if not entry.isascii():
+        raise ValueError("entry must be plain ASCII")
+
+    # Single sentence: exactly one full stop, at the very end, and no
+    # other sentence-ending punctuation anywhere in the line.
+    if entry.count(".") != 1 or not entry.endswith("."):
+        raise ValueError("entry must be a single sentence ending in '.'")
+    if "!" in entry or "?" in entry:
+        raise ValueError("entry must not contain '!' or '?'")
+
+    # Required phrases must all be present, in the given order.
     position = -1
     for phrase in REQUIRED_PHRASES:
-        found = text.find(phrase)
+        found = entry.find(phrase, position + 1)
         if found == -1:
-            raise ValueError("missing required phrase: " + phrase)
-        if found <= position:
-            raise ValueError("required phrases are out of order: " + phrase)
+            raise ValueError(f"required phrase missing or out of order: {phrase!r}")
         position = found
-    return text.encode("ascii")
+
+    # The star rating belongs in the final quarter of the line, as the
+    # closing verdict rather than an opening label.
+    rating_at = entry.find(STAR_RATING)
+    if rating_at == -1:
+        raise ValueError("star rating is missing")
+    if rating_at < (3 * len(entry)) // 4:
+        raise ValueError("star rating must sit in the final quarter")
+
+    if not entry.endswith(CLOSING_TAG):
+        raise ValueError(f"entry must end with the tag {CLOSING_TAG!r}")
 
 
-def main():
-    """Write the validated entry, then read it back byte for byte."""
-    entry_bytes = validate(ENTRY)
-    output_dir = os.path.dirname(OUTPUT_PATH)
-    if output_dir:
-        os.makedirs(output_dir, exist_ok=True)
-    # Write raw bytes (no newline is appended), then verify below.
-    with open(OUTPUT_PATH, "wb") as handle:
-        handle.write(entry_bytes)
-    with open(OUTPUT_PATH, "rb") as handle:
-        read_back_bytes = handle.read()
-    if read_back_bytes != entry_bytes:
-        raise RuntimeError("read-back verification failed")
-    if read_back_bytes.endswith(b"\n"):
-        raise RuntimeError("output must not end with a newline")
-    if len(read_back_bytes) != PINNED_LENGTH:
-        raise RuntimeError("output byte count is not pinned length")
-    return 0
+def main() -> None:
+    validate(ENTRY)
+    payload = ENTRY.encode("ascii")
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_bytes(payload)
+
+    # Read back and verify: exact bytes, exact length, no trailing newline.
+    written = OUTPUT_PATH.read_bytes()
+    if written != payload:
+        raise ValueError("read-back bytes do not match the entry")
+    if len(written) != PINNED_LENGTH:
+        raise ValueError(f"written file must be {PINNED_LENGTH} bytes")
+    if written.endswith(b"\n"):
+        raise ValueError("written file must not end with a newline")
+
+    print(
+        f"Wrote {len(written)} bytes ({PINNED_WORDS} words, "
+        f"no trailing newline) to {OUTPUT_PATH}"
+    )
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
