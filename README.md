@@ -20,6 +20,11 @@ criterion regressing).
 > Being human: scratch a mosquito bite and ten seconds of relief returns as a bigger itch, with interest: 1 star, predatory lending.
 
 130 characters, 22 words, single sentence, plain ASCII.
+`main.py` pins that length and word count, rejects tabs and
+double spaces, checks the star rating sits in the closing
+quarter of the line, and writes the line to
+`/output/entry.txt` with no trailing newline before reading
+it back byte for byte.
 
 ## Why it works
 

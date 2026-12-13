@@ -21,9 +21,12 @@ defect: the fix itself is the trap.
 Gate record: human-gate-1105-dec13.md. The challenger had to
 beat the standing line on a dev rubric and on a fresh held-out
 rubric with different criteria, with no criterion regressing,
-before it could replace it. It won both against the standing
-line (dev 23-21, held-out 24-22) and also beat the cheek
-reference on both. Weakest leg, honestly: scratch-itch is a
+before it could replace it (the swap gate: paired evidence on
+one rubric alone never justifies replacing a standing entry).
+It won both against the standing line (dev 23-21, held-out
+24-22) and also beat the cheek reference on both, so this
+fourth iteration supersedes the nostril line rather than
+merely differing from it. Weakest leg, honestly: scratch-itch is a
 familiar observation, so freshness rests on the interest and
 predatory-lending metaphor plus the timed detail; if the
 field carries many itch lines, that score falls first.
@@ -62,9 +65,15 @@ def validate(text):
     if not 1 <= len(text) <= MAX_CHARS:
         raise ValueError("entry must be between 1 and 180 characters")
     if len(text) != PINNED_LENGTH:
-        raise ValueError("entry length is pinned")
+        raise ValueError(
+            "entry length is pinned at %d characters" % PINNED_LENGTH
+        )
     if "\n" in text or "\r" in text:
         raise ValueError("entry must be a single line")
+    if "\t" in text:
+        raise ValueError("entry must not contain tab characters")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
     if text != text.strip():
         raise ValueError("entry must not have surrounding whitespace")
     if text.count(".") != 1 or not text.endswith("."):
@@ -73,9 +82,16 @@ def validate(text):
     if word_count > MAX_WORDS:
         raise ValueError("entry must be 25 words or fewer")
     if word_count != PINNED_WORDS:
-        raise ValueError("entry word count is pinned")
-    if "1 star," not in text:
+        raise ValueError(
+            "entry word count is pinned at %d words" % PINNED_WORDS
+        )
+    star_at = text.find("1 star,")
+    if star_at == -1:
         raise ValueError("entry must close with a star rating")
+    # The rating is the closing verdict, so it must sit in the
+    # final quarter of the line, after the interest reveal.
+    if star_at < (3 * len(text)) // 4:
+        raise ValueError("star rating must sit near the end")
     if not text.endswith("predatory lending."):
         raise ValueError("entry must end on the rating tag")
     try:
@@ -99,6 +115,7 @@ def main():
     output_dir = os.path.dirname(OUTPUT_PATH)
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
+    # Write raw bytes (no newline is appended), then verify below.
     with open(OUTPUT_PATH, "wb") as handle:
         handle.write(entry_bytes)
     with open(OUTPUT_PATH, "rb") as handle:
